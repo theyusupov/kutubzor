@@ -15,15 +15,16 @@ const prisma_service_1 = require("../prisma/prisma.service");
 const nodemailer = require("nodemailer");
 const dotenv = require("dotenv");
 const bcrypt = require("bcrypt");
+const jwt_1 = require("@nestjs/jwt");
+const functions_1 = require("../shared/functions");
 dotenv.config();
 const storeOtp = {};
-function generateOtp() {
-    return Math.floor(100000 + Math.random() * 900000).toString();
-}
 let UsersService = class UsersService {
     prisma;
-    constructor(prisma) {
+    jwt;
+    constructor(prisma, jwt) {
         this.prisma = prisma;
+        this.jwt = jwt;
     }
     transporter = nodemailer.createTransport({
         service: 'gmail',
@@ -34,7 +35,7 @@ let UsersService = class UsersService {
     });
     async sendOtp(data) {
         const { email } = data;
-        const otp = generateOtp();
+        const otp = (0, functions_1.generateOtp)();
         storeOtp[email] = otp;
         setTimeout(() => {
             delete storeOtp[email];
@@ -81,22 +82,50 @@ let UsersService = class UsersService {
         const hashedPassword = bcrypt.hashSync(password, 10);
         const newUser = await this.prisma.users.update({ where: { email }, data: { ...createUserDto, password: hashedPassword } });
     }
-    findAll() {
-        return this.prisma.users.findMany();
+    async login(data) {
+        const { email, password } = data;
+        const isExists = await this.prisma.users.findFirst({ where: { email } });
+        if (!isExists) {
+            throw new common_1.BadRequestException("This email not registered yet!");
+        }
+        const comparedPass = bcrypt.compareSync(password, isExists.password);
+        if (!comparedPass) {
+            throw new common_1.BadRequestException("Wrong password!");
+        }
+        const accessToken = this.jwt.sign({ id: isExists.id, role: isExists.role });
+        const refreshToken = this.jwt.sign({ id: isExists.id, role: isExists.role });
+        return { accessToken, refreshToken };
     }
-    findOne(id) {
-        return `This action returns a #${id} user`;
+    async findAll() {
+        return await this.prisma.users.findMany();
     }
-    update(id, updateUserDto) {
-        return `This action updates a #${id} user`;
+    async findOne(id) {
+        const isExists = await this.prisma.users.findFirst({ where: { id } });
+        if (!isExists) {
+            throw new common_1.BadRequestException("User not found!");
+        }
+        return isExists;
     }
-    remove(id) {
-        return `This action removes a #${id} user`;
+    async update(id, updateUserDto) {
+        const isExists = await this.prisma.users.findFirst({ where: { id } });
+        if (!isExists) {
+            throw new common_1.BadRequestException("User not found!");
+        }
+        const updatedUser = await this.prisma.users.update({ where: { id }, data: updateUserDto });
+        return updatedUser;
+    }
+    async remove(id) {
+        const isExists = await this.prisma.users.findFirst({ where: { id } });
+        if (!isExists) {
+            throw new common_1.BadRequestException("User not found!");
+        }
+        await this.prisma.users.delete({ where: { id } });
+        return { message: "User deleted successfully" };
     }
 };
 exports.UsersService = UsersService;
 exports.UsersService = UsersService = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService, jwt_1.JwtService])
 ], UsersService);
 //# sourceMappingURL=users.service.js.map

@@ -16,8 +16,12 @@ export declare class UsersController {
         error: string;
         message?: undefined;
     }>;
-    create(createUserDto: CreateUserDto): Promise<void>;
-    findAll(): import("generated/prisma").Prisma.PrismaPromise<{
+    register(createUserDto: CreateUserDto): Promise<void>;
+    login(data: any): Promise<{
+        accessToken: string;
+        refreshToken: string;
+    }>;
+    findAll(): Promise<{
         id: string;
         fullName: string;
         image: string | null;
@@ -29,7 +33,31 @@ export declare class UsersController {
         createdAt: Date;
         updatedAt: Date;
     }[]>;
-    findOne(id: string): string;
-    update(id: string, updateUserDto: UpdateUserDto): string;
-    remove(id: string): string;
+    findOne(id: string): Promise<{
+        id: string;
+        fullName: string;
+        image: string | null;
+        email: string;
+        isVerified: boolean;
+        password: string;
+        role: import("generated/prisma").$Enums.UserRole;
+        phoneNumber: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }>;
+    update(id: string, updateUserDto: UpdateUserDto): Promise<{
+        id: string;
+        fullName: string;
+        image: string | null;
+        email: string;
+        isVerified: boolean;
+        password: string;
+        role: import("generated/prisma").$Enums.UserRole;
+        phoneNumber: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }>;
+    remove(id: string): Promise<{
+        message: string;
+    }>;
 }

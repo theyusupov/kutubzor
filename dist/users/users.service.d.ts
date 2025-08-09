@@ -1,9 +1,11 @@
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { JwtService } from '@nestjs/jwt';
 export declare class UsersService {
     private readonly prisma;
-    constructor(prisma: PrismaService);
+    private jwt;
+    constructor(prisma: PrismaService, jwt: JwtService);
     private transporter;
     sendOtp(data: {
         email: string;
@@ -18,7 +20,11 @@ export declare class UsersService {
         message?: undefined;
     }>;
     register(createUserDto: CreateUserDto): Promise<void>;
-    findAll(): import("generated/prisma").Prisma.PrismaPromise<{
+    login(data: any): Promise<{
+        accessToken: string;
+        refreshToken: string;
+    }>;
+    findAll(): Promise<{
         id: string;
         fullName: string;
         image: string | null;
@@ -30,7 +36,31 @@ export declare class UsersService {
         createdAt: Date;
         updatedAt: Date;
     }[]>;
-    findOne(id: number): string;
-    update(id: number, updateUserDto: UpdateUserDto): string;
-    remove(id: number): string;
+    findOne(id: string): Promise<{
+        id: string;
+        fullName: string;
+        image: string | null;
+        email: string;
+        isVerified: boolean;
+        password: string;
+        role: import("generated/prisma").$Enums.UserRole;
+        phoneNumber: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }>;
+    update(id: string, updateUserDto: UpdateUserDto): Promise<{
+        id: string;
+        fullName: string;
+        image: string | null;
+        email: string;
+        isVerified: boolean;
+        password: string;
+        role: import("generated/prisma").$Enums.UserRole;
+        phoneNumber: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }>;
+    remove(id: string): Promise<{
+        message: string;
+    }>;
 }

@@ -5,18 +5,18 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import * as nodemailer from 'nodemailer';
 import * as dotenv from 'dotenv'
 import * as bcrypt from 'bcrypt'
+import { JwtService } from '@nestjs/jwt';
+import { generateOtp } from 'src/shared/functions';
 dotenv.config()
 
 
 const storeOtp: Record<string, string> = {};
 
-function generateOtp(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
-}
+
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma:PrismaService){}
+  constructor(private readonly prisma:PrismaService, private jwt: JwtService){}
 
   private transporter = nodemailer.createTransport({
     service: 'gmail',
@@ -66,7 +66,6 @@ export class UsersService {
     if (storeOtp[email] === otp) {
       await this.prisma.users.update({where:{email},data:{isVerified:true}})
       delete storeOtp[email]
-
     return {message:"Otp verified successfully!"};
     }
     return {error:"Wrong otp!"}; 
@@ -82,19 +81,49 @@ export class UsersService {
     const newUser = await this.prisma.users.update({where:{email},data:{...createUserDto, password:hashedPassword}})
   }
 
-  findAll() {
-    return this.prisma.users.findMany();
+  async login(data:any){
+    const {email, password} = data
+    const isExists = await this.prisma.users.findFirst({where:{email}})
+    if(!isExists){
+      throw new BadRequestException("This email not registered yet!");
+    }
+    const comparedPass = bcrypt.compareSync(password, isExists.password)
+    if(!comparedPass){
+      throw new BadRequestException("Wrong password!");
+    }
+
+    const accessToken = this.jwt.sign({id:isExists.id, role:isExists.role})
+    const refreshToken = this.jwt.sign({id:isExists.id, role:isExists.role})
+    return {accessToken, refreshToken}
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} user`;
+  async findAll() {
+    return await this.prisma.users.findMany();
   }
 
-  update(id: number, updateUserDto: UpdateUserDto) {
-    return `This action updates a #${id} user`;
+  async findOne(id: string) {
+    const isExists = await this.prisma.users.findFirst({where:{id}})
+    if(!isExists){
+      throw new BadRequestException("User not found!")
+    }
+    return isExists;
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} user`;
+  async update(id: string, updateUserDto: UpdateUserDto) {
+    const isExists = await this.prisma.users.findFirst({where:{id}})
+    if(!isExists){
+      throw new BadRequestException("User not found!")
+    }
+    const updatedUser = await this.prisma.users.update({where:{id},data:updateUserDto})
+    return updatedUser
+  }
+
+  async remove(id: string) {
+    const isExists = await this.prisma.users.findFirst({where:{id}})
+    if(!isExists){
+      throw new BadRequestException("User not found!")
+    }
+    await this.prisma.users.delete({where:{id}})
+    return {message:"User deleted successfully"}
   }
 }
