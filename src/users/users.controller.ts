@@ -7,9 +7,19 @@ import { UpdateUserDto } from './dto/update-user.dto';
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  @Post()
+  @Post('send-otp')
+  sendOtp(@Body() body: { email: string }) {
+    return this.usersService.sendOtp(body);
+  }
+
+  @Post("verify-otp")
+  verifyOtp(@Body() data:any){
+    return this.usersService.verifyOtp(data)
+  }
+
+  @Post("register")
   create(@Body() createUserDto: CreateUserDto) {
-    return this.usersService.create(createUserDto);
+    return this.usersService.register(createUserDto);
   }
 
   @Get()

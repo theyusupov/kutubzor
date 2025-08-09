@@ -1,9 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
   output   = "../generated/prisma"
@@ -12,4 +6,155 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+  OWNER
+}
+
+model Users {
+  id           String   @id @default(uuid())
+  fullName     String
+  image        String?
+  email        String   @unique
+  isVerified   Boolean  @default(false)
+  password     String
+  role         UserRole
+  phoneNumber  String?  @unique
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  books        Books[]        @relation("UploadedBooks")
+  orders       Order[]
+  purchases    Purchases[]
+  reviews      Reviews[]
+  favorites    Favorites[]
+}
+
+model Authors {
+  id        String   @id @default(uuid())
+  fullName  String
+  bio       String?
+  image     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  books     Books[]
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  books     Books[]
+}
+
+model Books {
+  id             String   @id @default(uuid())
+  title          String
+  authorId       String
+  description    String?
+  price          Float
+  fileUrl        String
+  image          String?
+  categoryId     String
+  uploadedBy     String
+  language       String?
+  pagesCount     Int?
+  publishedYear  Int?
+  viewsCount     Int      @default(0)
+  downloadsCount Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  author     Authors  @relation(fields: [authorId], references: [id])
+  category   Category @relation(fields: [categoryId], references: [id])
+  uploader   Users    @relation("UploadedBooks", fields: [uploadedBy], references: [id])
+  orderItems OrderItem[]
+  reviews    Reviews[]
+  favorites  Favorites[]
+}
+
+model Favorites {
+  id        String   @id @default(uuid())
+  userId    String
+  bookId    String
+  createdAt DateTime @default(now())
+
+  user Users @relation(fields: [userId], references: [id])
+  book Books @relation(fields: [bookId], references: [id])
+
+  @@unique([userId, bookId])
+}
+
+model Reviews {
+  id        String   @id @default(uuid())
+  userId    String
+  bookId    String
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+
+  user Users @relation(fields: [userId], references: [id])
+  book Books @relation(fields: [bookId], references: [id])
+
+  @@unique([userId, bookId])
+}
+
+model Order {
+  id            String   @id @default(uuid())
+  userId        String
+  totalPrice    Float
+  status        String
+  paymentMethod String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user       Users       @relation(fields: [userId], references: [id])
+  orderItems OrderItem[]
+}
+
+model OrderItem {
+  id            String   @id @default(uuid())
+  orderId       String
+  bookId        String
+  titleSnapshot String
+  price         Float
+  createdAt     DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id])
+  book  Books @relation(fields: [bookId], references: [id])
+}
+
+model MembershipPlan {
+  id           String   @id @default(uuid())
+  name         String
+  description  String?
+  duration     Int
+  price        Float
+  maxDownloads Int
+  type         String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  purchases Purchases[]
+}
+
+model Purchases {
+  id               String   @id @default(uuid())
+  userId           String
+  membershipPlanId String
+  expiresAt        DateTime
+  amount           Float
+  status           String
+  paymentMethod    String
+  createdAt        DateTime @default(now())
+
+  user           Users          @relation(fields: [userId], references: [id])
+  membershipPlan MembershipPlan @relation(fields: [membershipPlanId], references: [id])
 }
