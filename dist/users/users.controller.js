@@ -17,6 +17,10 @@ const common_1 = require("@nestjs/common");
 const users_service_1 = require("./users.service");
 const create_user_dto_1 = require("./dto/create-user.dto");
 const update_user_dto_1 = require("./dto/update-user.dto");
+const token_guard_1 = require("../shared/guards/token.guard");
+const role_guard_1 = require("../shared/guards/role.guard");
+const prisma_1 = require("../../generated/prisma/index.js");
+const role_decorator_1 = require("../shared/guards/role.decorator");
 let UsersController = class UsersController {
     usersService;
     constructor(usersService) {
@@ -77,12 +81,16 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], UsersController.prototype, "login", null);
 __decorate([
+    (0, common_1.UseGuards)(token_guard_1.JwtAuthGuard, role_guard_1.JwtRoleGuard),
+    (0, role_decorator_1.Roles)([prisma_1.UserRole.USER, prisma_1.UserRole.ADMIN]),
     (0, common_1.Get)(),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", void 0)
 ], UsersController.prototype, "findAll", null);
 __decorate([
+    (0, common_1.UseGuards)(token_guard_1.JwtAuthGuard, role_guard_1.JwtRoleGuard),
+    (0, role_decorator_1.Roles)([prisma_1.UserRole.USER, prisma_1.UserRole.ADMIN]),
     (0, common_1.Get)(':id'),
     __param(0, (0, common_1.Param)('id')),
     __metadata("design:type", Function),
@@ -90,6 +98,8 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], UsersController.prototype, "findOne", null);
 __decorate([
+    (0, common_1.UseGuards)(token_guard_1.JwtAuthGuard, role_guard_1.JwtRoleGuard),
+    (0, role_decorator_1.Roles)([prisma_1.UserRole.USER, prisma_1.UserRole.ADMIN]),
     (0, common_1.Patch)(':id'),
     __param(0, (0, common_1.Param)('id')),
     __param(1, (0, common_1.Body)()),
@@ -98,6 +108,8 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], UsersController.prototype, "update", null);
 __decorate([
+    (0, common_1.UseGuards)(token_guard_1.JwtAuthGuard, role_guard_1.JwtRoleGuard),
+    (0, role_decorator_1.Roles)([prisma_1.UserRole.USER, prisma_1.UserRole.ADMIN]),
     (0, common_1.Delete)(':id'),
     __param(0, (0, common_1.Param)('id')),
     __metadata("design:type", Function),

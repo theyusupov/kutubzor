@@ -9,10 +9,7 @@ import { JwtService } from '@nestjs/jwt';
 import { generateOtp } from 'src/shared/functions';
 dotenv.config()
 
-
 const storeOtp: Record<string, string> = {};
-
-
 
 @Injectable()
 export class UsersService {
